@@ -448,11 +448,13 @@ endif
 endif
 
 ifeq ($(strip $(PROVIDE_POWER_PROFILE)),1)
-ifndef XMLLINT
-XMLLINT := xmllint
-endif
+# build/make/core/config.mk sets XMLLINT to the Soong-built host tool, which does
+# not exist yet while make parses on a clean tree: BATTERY_CAPACITY came out empty.
+# Use the system xmllint then. XMLLINT itself stays as it is: the build uses it
+# as a dependency of the files it validates.
+HYBRIS_XMLLINT := $(if $(wildcard $(XMLLINT)),$(XMLLINT),xmllint)
 
-BATTERY_CAPACITY := $(shell $(XMLLINT) --xpath 'string(/device[@name="Android"]/item[@name="battery.capacity"])' $(POWER_PROFILE))
+BATTERY_CAPACITY := $(shell $(HYBRIS_XMLLINT) --xpath 'string(/device[@name="Android"]/item[@name="battery.capacity"])' $(POWER_PROFILE))
 $(shell mkdir -p $(PRODUCT_OUT)/system/etc/init)
 $(shell echo -e "on boot\n    setprop ro.hybris.battery.capacity $(BATTERY_CAPACITY)" > $(PRODUCT_OUT)/system/etc/init/hybris_extras.rc)
 endif
